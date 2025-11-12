@@ -1,0 +1,41 @@
+#version 330 core
+
+in vec2 UV;
+out vec4 color;
+
+uniform float time;
+
+// Base texture — what you’re distorting (e.g., the scene or an object)
+uniform sampler2D textureSampler;
+
+// Noise or distortion texture (e.g., perlinNoise.bmp or heatmap.bmp)
+uniform sampler2D noiseSampler;
+
+// Optional overlay (e.g., glow or energy pattern)
+uniform sampler2D overlaySampler;
+
+void main()
+{
+    // Sample noise texture for UV distortion
+    vec2 noise = texture(noiseSampler, UV * 2.0 + vec2(time * 0.05, 0.0)).rg;
+    noise = (noise - 0.5) * 0.1;  // Scale and center noise distortion
+
+    // Apply refraction offset — simulates light bending through hot air
+    vec2 refractedUV = UV + noise;
+
+    // Sample the base scene texture at refracted coordinates
+    vec4 refractedColor = texture(textureSampler, refractedUV);
+
+    // Slight temporal shimmer (simulate turbulence)
+    float shimmer = 0.5 + 0.5 * sin(time * 5.0 + UV.x * 20.0);
+
+    // Sample optional overlay (like glow or aura)
+    vec4 overlayColor = texture(overlaySampler, UV + vec2(0.01 * sin(time), 0.01 * cos(time)));
+
+    // Blend shimmer with refraction based on time
+    float blendFactor = 0.3 + 0.2 * shimmer;
+    color = mix(refractedColor, overlayColor, blendFactor);
+
+    // Add subtle transparency for realistic shimmer edges
+    color.a = 0.85 - 0.2 * shimmer;
+}
